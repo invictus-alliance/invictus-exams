@@ -629,7 +629,7 @@ const fileInput=document.getElementById('fileInput');
 const dropZone=document.getElementById('dropZone');
 const dropLabel=document.getElementById('dropLabel');
 const genBtn=document.getElementById('genBtn');
-try{ const sv=localStorage.getItem('invictusHostedUrl'); if(sv) document.getElementById('hostedUrl').value=sv; }catch(_){}
+try{ const sv=localStorage.getItem('invictusHostedUrl_v2'); if(sv && !/abdelrhman/i.test(sv)) document.getElementById('hostedUrl').value=sv; }catch(_){}
 const statusEl=document.getElementById('status');
 const downloadWrap=document.getElementById('downloadWrap');
 const downloadLink=document.getElementById('downloadLink');
@@ -1256,7 +1256,7 @@ genBtn.addEventListener('click', ()=>{
         if(hostedRaw){
           hostedBase = normalizeHosted(hostedRaw);
           if(!hostedBase) throw new Error('رابط الاستضافة مش صحيح — لازم يبدأ بـ https:// (مثال: https://yourname.github.io/exams/)');
-          try{ localStorage.setItem('invictusHostedUrl', hostedRaw); }catch(_){}
+          try{ localStorage.setItem('invictusHostedUrl_v2', hostedRaw); }catch(_){}
           examUrl = /\.html?$/i.test(new URL(hostedBase).pathname) ? hostedBase : hostedBase + examName;
         } else examUrl = examName;
         const bank = buildExamBank(questionsWithImages, meta.titleLines.join(' · ') || 'Question Bank', meta.headerSubtitle);
