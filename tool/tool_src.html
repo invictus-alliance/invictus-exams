@@ -149,21 +149,12 @@
   </div>
 
   <div class="card" style="margin-top:14px;">
-    <label style="display:flex;gap:8px;align-items:center;font-weight:700;"><input type="checkbox" id="makeExam" checked style="width:auto;margin:0;"> ولّد امتحان تفاعلي (HTML) + رابط "START ONLINE EXAM" في آخر الـ PDF</label>
-    <label for="hostedUrl" style="margin-top:10px;display:block;">رابط موقع الامتحانات (مهم لو هتبعت الـ PDF لوحده — تليجرام / واتساب)</label>
-    <input type="text" id="hostedUrl" value="https://invictus-alliance.github.io/invictus-exams/" placeholder="https://invictus-alliance.github.io/invictus-exams/">
-    <div class="hint"><a href="https://github.com/invictus-alliance/invictus-exams/upload/main" target="_blank" rel="noopener" style="color:var(--gold);font-weight:700;">⬆ افتح صفحة رفع الامتحانات على GitHub</a> — بعد التوليد ارفع ملف الـ _Exam.html هناك قبل ما توزع الـ PDF.<br>اكتب رابط الفولدر اللي هترفع عليه ملفات الامتحان (GitHub Pages / Netlify / أي استضافة) وهيتحط في الـ PDF رابط كامل بيشتغل من أي جهاز وأي برنامج PDF. الرابط بيتحفظ في المتصفح. <b>لو سبته فاضي</b> الرابط هيبقى اسم ملف بس ولازم الـ PDF والامتحان يكونوا في نفس الفولدر، وده مش هيشتغل لو الـ PDF اتبعت لوحده.</div>
-    <label for="ghToken" style="margin-top:10px;display:block;">GitHub Token — للرفع التلقائي للامتحان (اختياري، مرة واحدة بس)</label>
-    <input type="password" id="ghToken" placeholder="github_pat_..." autocomplete="off">
-    <div class="hint">لو حطيته: الأداة بترفع ملف الامتحان على الـ repo لوحدها وتستنى لحد ما الرابط يشتغل، فمش هتنسى ترفعه. التوكن بيتحفظ في المتصفح ده بس.
-      <details style="margin-top:6px;"><summary style="cursor:pointer;color:var(--gold);font-weight:700;">إزاي أعمل التوكن (دقيقتين)</summary>
-      1) افتح <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener" style="color:var(--gold);">github.com/settings/personal-access-tokens/new</a><br>
-      2) Token name: invictus-exams — Expiration: اختار أطول مدة<br>
-      3) Repository access ← <b>Only select repositories</b> ← اختار invictus-exams<br>
-      4) Permissions ← Repository permissions ← <b>Contents: Read and write</b><br>
-      5) Generate token وانسخه والصقه هنا.</details></div>
+    <label style="display:flex;gap:8px;align-items:center;font-weight:700;"><input type="checkbox" id="makeExam" checked style="width:auto;margin:0;"> ولّد كمان امتحان إلكتروني (ملف HTML) لنفس الأسئلة</label>
+    <label for="onlineBase" style="margin-top:10px;display:block;">رابط نسخة الأونلاين للآيفون (اختياري)</label>
+    <input type="text" id="onlineBase" value="https://invictus-alliance.github.io/invictus-exams/" placeholder="https://invictus-alliance.github.io/invictus-exams/">
+    <div class="hint">معاينة الملفات جوه تليجرام على الآيفون مبتشغّلش الامتحان. الحل: ارفع ملف الامتحان على الـ repo وابعت للطلبة رابطه (بيفتح على أي جهاز). الرابط ده بيتكتب جوه الامتحان نفسه كخطة بديلة، ومش بيتحط في الـ PDF. سيبه فاضي لو مش هتستخدم رابط.</div>
+    <div class="hint">الامتحان ملف واحد مستقل وصغير بيشتغل على الموبايل والكمبيوتر من غير إنترنت. الأسئلة نفسها من غير أي تعديل، وترتيبها بيتغيّر في كل محاولة. ابعته للطلبة جنب الـ PDF.</div>
   </div>
-  <div id="publishStatus" style="display:none;"></div>
 
   <button id="genBtn" disabled>وّلد الـ PDF</button>
   <div id="status"></div>
@@ -629,6 +620,7 @@ const BANNER_B64 = "/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAAQDAwQDAwQEAwQFBAQFBgoHBgYG
 const bannerDataUri = "data:image/jpeg;base64," + BANNER_B64;
 const CREST_B64 = "__CREST_B64__";
 const crestDataUri = "data:image/png;base64," + CREST_B64;
+const examCrestDataUri = "data:image/webp;base64,__CREST_SMALL_B64__";
 const CREST_RATIO = __CREST_W__ / __CREST_H__; // width / height
 
 const letters=['a','b','c','d','e'];
@@ -639,8 +631,6 @@ const fileInput=document.getElementById('fileInput');
 const dropZone=document.getElementById('dropZone');
 const dropLabel=document.getElementById('dropLabel');
 const genBtn=document.getElementById('genBtn');
-try{ const tk=localStorage.getItem('invictusGhToken'); if(tk) document.getElementById('ghToken').value=tk; }catch(_){}
-try{ const sv=localStorage.getItem('invictusHostedUrl_v2'); if(sv && !/abdelrhman/i.test(sv)) document.getElementById('hostedUrl').value=sv; }catch(_){}
 const statusEl=document.getElementById('status');
 const downloadWrap=document.getElementById('downloadWrap');
 const downloadLink=document.getElementById('downloadLink');
@@ -926,8 +916,10 @@ function buildColumnMap(headerRow){
     else if(['module','subject','topic','chapter','lecture'].includes(n)) map.subject=idx;
     else if(['explanation','explanations','rationale','answerexplanation','reasoning','whycorrect'].includes(n)) map.explanation=idx;
     else {
-      const optIdx = OPTION_LETTERS.findIndex(l =>
-        n===l || n===`option${l}` || n===`choice${l}`
+      const n2 = raw.toLowerCase().replace(/[^a-z0-9]/g,'');   // keeps digits: "Option 3" -> "option3"
+      const optIdx = OPTION_LETTERS.findIndex((l,i) =>
+        n===l || n===`option${l}` || n===`choice${l}` || n===`opt${l}` ||
+        n2===`option${i+1}` || n2===`choice${i+1}` || n2===`opt${i+1}` || n2===`answer${i+1}` || n2===`ans${i+1}` || n2===String(i+1)
       );
       if(optIdx!==-1) map[OPTION_LETTERS[optIdx]] = idx;
     }
@@ -1161,88 +1153,10 @@ function parseRows(rows, keys){
 
 
 /* ============ INTERACTIVE EXAM BUILDER ============ */
-/* ============ AUTO-PUBLISH + LINK CHECK (GitHub contents API) ============ */
-function parsePagesTarget(hostedBase){
-  try{ const u=new URL(hostedBase); const m=u.hostname.match(/^([^.]+)\.github\.io$/i); if(!m) return null;
-       const repo=u.pathname.split('/').filter(Boolean)[0]; return repo ? {owner:m[1], repo} : null; }catch(_){ return null; }
-}
-function utf8ToB64(str){ const bytes=new TextEncoder().encode(str); let bin=''; const CH=0x8000; for(let i=0;i<bytes.length;i+=CH) bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+CH)); return btoa(bin); }
-function pubMsg(html, kind){
-  const el=document.getElementById('publishStatus'); el.style.display='block'; el.innerHTML=html;
-  el.style.cssText='display:block;margin-top:12px;padding:12px 14px;border-radius:10px;font-weight:700;line-height:1.7;border:1px solid;'+
-    (kind==='ok'?'background:#E6F3EB;color:#14502f;border-color:#7bbd96;':kind==='bad'?'background:#FBE8E5;color:#7a1b15;border-color:#e49b94;':'background:#FFF6E0;color:#6b4a00;border-color:#e3c77a;');
-}
-async function ghApi(path, token, opts){
-  const r = await fetch('https://api.github.com'+path, Object.assign({headers:{'Authorization':'Bearer '+token,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'}}, opts||{}));
-  return r;
-}
-async function uploadExam(target, examName, examHtml, token){
-  const path = `/repos/${target.owner}/${target.repo}/contents/${encodeURIComponent(examName)}`;
-  let sha;
-  const g = await ghApi(path, token);
-  if(g.status===200){ sha=(await g.json()).sha; }
-  else if(g.status===401) throw new Error('التوكن غلط أو منتهي');
-  else if(g.status===403||g.status===404){ if(g.status===403||!(await ghApi(`/repos/${target.owner}/${target.repo}`, token)).ok) throw new Error('التوكن مالوش صلاحية على الـ repo '+target.owner+'/'+target.repo+' (لازم Contents: Read and write)'); }
-  const body = { message: 'Add exam '+examName, content: utf8ToB64(examHtml) }; if(sha) body.sha = sha;
-  const put = await ghApi(path, token, {method:'PUT', body: JSON.stringify(body)});
-  if(!put.ok){ let t=''; try{ t=(await put.json()).message; }catch(_){} throw new Error('فشل الرفع ('+put.status+') '+t); }
-  return sha ? 'updated' : 'created';
-}
-async function probeUrl(url){
-  try{ const r = await fetch(url + (url.includes('?')?'&':'?') + 't=' + Date.now(), {cache:'no-store'}); return r.status; }
-  catch(_){ return 0; }
-}
-async function waitForLive(url, tries, delayMs){
-  for(let i=0;i<tries;i++){ const st=await probeUrl(url); if(st===200) return 200; if(st===0 && i>1) return 0; await new Promise(r=>setTimeout(r,delayMs)); }
-  return 404;
-}
-async function publishFlow(hostedBase, examUrl, examName, examHtml){
-  const token=(document.getElementById('ghToken').value||'').trim();
-  const target=parsePagesTarget(hostedBase);
-  const uploadLink = target ? `https://github.com/${target.owner}/${target.repo}/upload/main` : '#';
-  const myUrl = `<span dir="ltr" style="word-break:break-all;font-weight:400;">${escHtml(examUrl)}</span>`;
-  if(token && target){
-    try{ localStorage.setItem('invictusGhToken', token); }catch(_){}
-    pubMsg('⏳ بيرفع الامتحان على GitHub...', 'warn');
-    try{ const how = await uploadExam(target, examName, examHtml, token);
-      pubMsg('⏳ اترفع ('+(how==='created'?'جديد':'اتحدّث')+') — بيستنى الرابط يشتغل (ممكن ياخد لحد دقيقتين)...<br>'+myUrl, 'warn');
-    }catch(e){ pubMsg('❌ الرفع التلقائي فشل: '+escHtml(e.message)+'<br>ارفع الملف يدوي: <a href="'+uploadLink+'" target="_blank" rel="noopener">صفحة الرفع</a> (الملف: '+escHtml(examName)+')', 'bad'); return {state:'fail'}; }
-    const st = await waitForLive(examUrl, 24, 5000);
-    if(st===200){ pubMsg('✅ الامتحان اترفع والرابط شغّال — تقدر توزع الـ PDF.<br>'+myUrl, 'ok'); return {state:'live'}; }
-    if(st===0){ pubMsg('✅ الامتحان اترفع على GitHub، بس المتصفح مقدرش يفحص الرابط. افتحه بنفسك للتأكد:<br><a href="'+escHtml(examUrl)+'" target="_blank" rel="noopener">'+myUrl+'</a>', 'warn'); return {state:'unknown'}; }
-    pubMsg('⚠ الامتحان اترفع بس الرابط لسه مش شغّال (GitHub Pages بيتأخر أحياناً). استنى دقيقة وافتح الرابط قبل ما توزع:<br><a href="'+escHtml(examUrl)+'" target="_blank" rel="noopener">'+myUrl+'</a>', 'warn'); return {state:'pending'};
-  }
-  // no token: at least verify whether the exam is already live
-  pubMsg('⏳ بيفحص إن الامتحان موجود على الرابط...', 'warn');
-  const st = await probeUrl(examUrl);
-  if(st===200){ pubMsg('✅ الامتحان موجود على الرابط وشغّال.<br>'+myUrl, 'ok'); return {state:'live'}; }
-  if(st===0){ pubMsg('⚠ مقدرتش أفحص الرابط من المتصفح. تأكد بنفسك إنك رفعت <b>'+escHtml(examName)+'</b> قبل ما توزع الـ PDF.', 'warn'); return {state:'unknown'}; }
-  pubMsg('❌ <b>الامتحان لسه مش مرفوع</b> — لو وزعت الـ PDF دلوقتي الرابط هيدّي 404.<br>ارفع الملف <b dir="ltr">'+escHtml(examName)+'</b> من <a href="'+uploadLink+'" target="_blank" rel="noopener">صفحة الرفع</a> (أو حط GitHub Token فوق عشان يترفع تلقائي)، وبعدين ولّد تاني للفحص.', 'bad');
-  return {state:'missing'};
-}
-
-/* Hosted-URL + exam file naming (ASCII-only name so the link is identical everywhere) */
-function normalizeHosted(raw){
-  let u = raw.trim();
-  if(!/^https?:\/\//i.test(u)) u = 'https://' + u;
-  let url; try{ url = new URL(u); }catch(_){ return ''; }
-  if(!/^https?:$/.test(url.protocol) || !url.hostname.includes('.')) return '';
-  url.hash=''; url.search='';
-  let out = url.toString();
-  if(!/\.html?$/i.test(url.pathname) && !out.endsWith('/')) out += '/';
-  return out;
-}
-function shortHash(str){ let h=5381; for(let i=0;i<str.length;i++){ h=((h<<5)+h+str.charCodeAt(i))>>>0; } return h.toString(36).slice(0,5).padStart(5,'0'); }
-function examFileName(base, questions){
-  let slug = base.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9._-]+/g,'_').replace(/^_+|_+$/g,'');
-  if(!slug) slug = 'exam';
-  const sig = shortHash(questions.map(q=>q.question+'|'+(q.correctText||'')).join('\u0001'));
-  return slug.slice(0,60) + '_' + sig + '_Exam.html';
-}
-
 const EXAM_TEMPLATE = "__EXAM_TEMPLATE_JSON__";
 const escHtml = t => String(t).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function safeBaseName(t){ return (String(t||'').trim().replace(/[^\p{L}\p{N}._-]+/gu,'_').replace(/^_+|_+$/g,'')) || 'question_bank'; }
+function examFileName(base){ return base + '_Exam.html'; }
 
 function buildExamBank(questions, title, subtitle){
   const qs = questions.map((q,i)=>({
@@ -1256,10 +1170,12 @@ function buildExamBank(questions, title, subtitle){
   }));
   return { title, subtitle, total: qs.length, examId: 'inv-' + Date.now().toString(36), questions: qs };
 }
-function buildExamHtml(bank, crestUri){
+function buildExamHtml(bank, crestUri, onlineUrl){
   const json = JSON.stringify(bank).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029');
   return EXAM_TEMPLATE
-    .replace('__TITLE__', ()=>escHtml(bank.title))
+    .replace('__ONLINE_LI__', ()=> onlineUrl ? '<li>Open the online version (works on every device): <a href="'+escHtml(onlineUrl)+'" style="color:#E3C9A6;word-break:break-all">'+escHtml(onlineUrl)+'</a></li>' : '')
+    .replace('__ONLINE_AR__', ()=> onlineUrl ? 'النسخة الأونلاين (بتشتغل على أي جهاز): <a href="'+escHtml(onlineUrl)+'" style="color:#E3C9A6;word-break:break-all">'+escHtml(onlineUrl)+'</a><br>أو ' : '')
+    .replace(/__TITLE__/g, ()=>escHtml(bank.title))
     .replace('__CREST__', ()=>crestUri)
     .replace('__QB_JSON__', ()=>json);
 }
@@ -1320,23 +1236,18 @@ genBtn.addEventListener('click', ()=>{
       const makeExam = document.getElementById('makeExam').checked;
       const base = safeBaseName(meta.titleLines.join('_') || 'question_bank');
       const pdfName = base + '.pdf';
-      const examName = makeExam ? examFileName(base, questionsWithImages) : '';
-      let examUrl = '', examHtml = '', examProblems = [], hostedBase = '';
+      const examName = makeExam ? examFileName(base) : '';
+      let examHtml = '';
       if(makeExam){
-        const hostedRaw = (document.getElementById('hostedUrl').value||'').trim();
-        if(hostedRaw){
-          hostedBase = normalizeHosted(hostedRaw);
-          if(!hostedBase) throw new Error('رابط الاستضافة مش صحيح — لازم يبدأ بـ https:// (مثال: https://yourname.github.io/exams/)');
-          try{ localStorage.setItem('invictusHostedUrl_v2', hostedRaw); }catch(_){}
-          examUrl = /\.html?$/i.test(new URL(hostedBase).pathname) ? hostedBase : hostedBase + examName;
-        } else examUrl = examName;
         const bank = buildExamBank(questionsWithImages, meta.titleLines.join(' · ') || 'Question Bank', meta.headerSubtitle);
-        examHtml = buildExamHtml(bank, crestDataUri);
-        examProblems = verifyExamHtml(examHtml, questionsWithImages);
+        const ob = (document.getElementById('onlineBase').value||'').trim();
+        let onlineUrl = '';
+        if(ob){ try{ const u=new URL(/^https?:\/\//i.test(ob)?ob:'https://'+ob); onlineUrl = (u.pathname.endsWith('/')||!/\.html?$/i.test(u.pathname) ? u.href.replace(/\/*$/,'/') + encodeURIComponent(examName) : u.href); }catch(_){ onlineUrl=''; } }
+        examHtml = buildExamHtml(bank, examCrestDataUri, onlineUrl);
+        const examProblems = verifyExamHtml(examHtml, questionsWithImages);
         if(examProblems.length) throw new Error('فحص اكتمال الامتحان فشل: ' + examProblems.slice(0,4).join(' | '));
       }
-      const opts = makeExam ? { exam:{ url: examUrl, fileName: examName, hosted: !!hostedBase }, crestDataUri, crestRatio: CREST_RATIO } : undefined;
-      const doc = generateQuestionBank(questionsWithImages, meta, bannerDataUri, opts);
+      const doc = generateQuestionBank(questionsWithImages, meta, bannerDataUri);
       const blob = doc.output('blob');
       const url = URL.createObjectURL(blob);
       downloadLink.href = url;
@@ -1349,7 +1260,6 @@ genBtn.addEventListener('click', ()=>{
         if(window.JSZip){
           const zip = new JSZip(); const folder = zip.folder('INVICTUS_OUTPUT');
           folder.file(pdfName, blob); folder.file(examName, examBlob);
-          if(hostedBase) folder.file('README_UPLOAD.txt', 'INVICTUS - how to publish this exam\r\n\r\n1) Upload this file to your hosting at exactly this address:\r\n   ' + examUrl + '\r\n   (file: ' + examName + ')\r\n2) Open the address in a browser to confirm the exam loads.\r\n3) Send ' + pdfName + ' to students. The link on its last page opens the exam from any device.\r\n\r\nThe exam file is fully standalone (works offline once opened/downloaded).\r\n');
           zip.generateAsync({type:'blob'}).then(zb=>{ zipA.href = URL.createObjectURL(zb); zipA.download = base + '_Package.zip'; zipA.style.display = 'block'; });
         }
       }
@@ -1357,13 +1267,10 @@ genBtn.addEventListener('click', ()=>{
       let msg = `✅ جاهز! ${parsedQuestions.length} سؤال، ${doc.getNumberOfPages()} صفحة.`;
       if(makeExam){
         const noExp = questionsWithImages.filter(q=>q.type==='MCQ' && !q.explanation).length;
-        msg += ` الامتحان: ${questionsWithImages.length}/${parsedQuestions.length} سؤال ✔ (اتفحص تلقائي).`;
-        msg += hostedBase ? ` الرابط جوه الـ PDF: ${examUrl} — ارفع ملف الامتحان على الاستضافة في نفس المسار.` : ' ⚠ مفيش رابط استضافة: الرابط جوه الـ PDF نسبي ومش هيشتغل لو بعته لوحده.';
+        msg += ` الامتحان: ${questionsWithImages.length}/${parsedQuestions.length} سؤال ✔ (اتفحص تلقائي). ابعت ملف الامتحان للطلبة جنب الـ PDF (ولطلبة الآيفون ارفعه على الـ repo وابعت الرابط).`;
         if(noExp) msg += ` ⚠ ${noExp} سؤال من غير شرح في الإكسل — هيظهر فيهم الإجابة الصح بس (ما اتألفش شرح).`;
       }
       setStatus(msg, 'ok');
-      document.getElementById('publishStatus').style.display='none';
-      if(makeExam && hostedBase){ publishFlow(hostedBase, examUrl, examName, examHtml); }
     }catch(err){
       setStatus('⚠ حصل خطأ أثناء التوليد: ' + err.message, 'err');
     }finally{

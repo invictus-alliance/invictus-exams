@@ -39,7 +39,20 @@
   .progress{height:3px; background:rgba(201,164,126,.18);}
   .progress > i{display:block; height:100%; width:0; background:linear-gradient(90deg,var(--gold-dark),var(--gold-light)); transition:width .45s ease;}
 
-  main{flex:1; width:100%; max-width:880px; margin:0 auto; padding:22px 18px 28px;}
+  #bg{position:fixed; inset:0; width:100%; height:100%; z-index:0; pointer-events:none;}
+  body::before{content:''; position:fixed; inset:0; z-index:0; pointer-events:none; opacity:0; transition:opacity .45s ease; background:radial-gradient(760px 460px at 50% 38%, var(--mood,transparent), transparent 70%);}
+  body.mood-ok{--mood:rgba(61,170,110,.28);} body.mood-bad{--mood:rgba(205,62,52,.26);}
+  body.mood-ok::before, body.mood-bad::before{opacity:1;}
+  .fb-msg{margin:8px 0 0; font-size:15px; font-weight:700; letter-spacing:.01em;}
+  .feedback.ok .fb-msg{color:#14502f;} .feedback.bad .fb-msg{color:#7a1b15;}
+  .card.pop{animation:pop .42s cubic-bezier(.2,.9,.3,1.3);} .card.shake{animation:shake .45s ease;}
+  @keyframes pop{0%{transform:scale(1);} 40%{transform:scale(1.018);} 100%{transform:scale(1);}}
+  @keyframes shake{0%,100%{transform:translateX(0);} 20%{transform:translateX(-7px);} 40%{transform:translateX(6px);} 60%{transform:translateX(-4px);} 80%{transform:translateX(3px);}}
+  .opt.correct .letter{animation:tick .5s ease;} @keyframes tick{0%{transform:scale(.6);} 60%{transform:scale(1.25);} 100%{transform:scale(1);}}
+  .streak{display:inline-block; margin-left:6px; padding:1px 8px; border-radius:20px; background:rgba(201,164,126,.2); color:var(--gold-light); font-weight:700; animation:pop .4s ease;}
+  .plus{position:fixed; z-index:30; pointer-events:none; font-weight:800; font-size:20px; animation:floatUp 1s ease forwards;}
+  @keyframes floatUp{0%{opacity:0; transform:translateY(0);} 15%{opacity:1;} 100%{opacity:0; transform:translateY(-46px);}}
+  main{position:relative; z-index:1; flex:1; width:100%; max-width:880px; margin:0 auto; padding:22px 18px 28px;}
   .card{
     background:var(--paper); border-radius:14px; border:1px solid rgba(201,164,126,.55);
     box-shadow:0 18px 40px rgba(0,0,0,.35); overflow:hidden; animation:rise .28s ease both;
@@ -159,7 +172,7 @@
   .rv-card .opts{padding-bottom:12px;}
   .rv-card .feedback{margin-top:4px;}
 
-  footer{max-width:880px; width:100%; margin:0 auto; padding:6px 18px 26px; text-align:center; font-size:11.5px; color:#a6978a; letter-spacing:.03em;}
+  footer{position:relative; z-index:1; max-width:880px; width:100%; margin:0 auto; padding:6px 18px 26px; text-align:center; font-size:11.5px; color:#a6978a; letter-spacing:.03em;}
   footer b{color:var(--gold); font-weight:600;}
   .warn{background:#5a1a14; color:#ffd9d4; padding:10px 14px; border-radius:9px; margin-bottom:14px; font-size:14px;}
 
@@ -178,6 +191,7 @@
 </style>
 </head>
 <body>
+<canvas id="bg" aria-hidden="true"></canvas>
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">
@@ -192,7 +206,20 @@
   <div class="progress"><i id="bar"></i></div>
 </header>
 
-<main id="app" aria-live="polite"></main>
+<main id="app" aria-live="polite">
+  <section class="hero-card hero" id="noJs" style="text-align:center">
+    <div class="eyebrow">Interactive Exam</div>
+    <h1 style="font-size:24px">__TITLE__</h1>
+    <p class="sub" style="margin-top:14px">This exam needs JavaScript. If you can see this message, your viewer is only <b>previewing</b> the file (this happens with the preview inside Telegram / Files on iPhone).</p>
+    <div class="rule"><i></i></div>
+    <ul class="points" style="max-width:480px">
+      __ONLINE_LI__
+      <li>iPhone: tap <b>Share</b> ← open in <b>Documents by Readdle</b> (free app) or any app with a browser, then open the file there.</li>
+      <li>Android / Windows / Mac: open the file with Chrome, Edge, Safari or Firefox.</li>
+    </ul>
+    <p class="sub" dir="rtl" style="margin-top:6px">لو الصفحة فاضية أو الامتحان مش بيشتغل: المعاينة جوه تليجرام/الملفات على الآيفون مبتشغّلش الامتحان.<br>__ONLINE_AR__افتحه من تطبيق <b>Documents by Readdle</b> (مجاني)، أو من الكمبيوتر / الأندرويد على أي متصفح.</p>
+  </section>
+</main>
 
 <footer>INVICTUS ALLIANCE · Confidential — For Educational Use Only · <b>www.invictusalliance.com</b></footer>
 
@@ -270,7 +297,7 @@ function makeOptionOrders(){
   var m = {};
   Q.forEach(function(q){
     var letters = q.options.map(function(o){ return o.letter; });
-    m[q.id] = canShuffle(q) ? shuffled(letters) : letters;
+    m[q.id] = letters; /* choices keep the exact order of the source file */
   });
   return m;
 }
@@ -297,7 +324,7 @@ function setHeader(){
     counterEl.hidden = false;
     clear(counterEl);
     counterEl.appendChild(h('div', null, ['Question ', h('b', { text: String(attempt.i + 1) }), ' of ' + Q.length]));
-    counterEl.appendChild(h('div', { class: 'tally' }, [h('span', { class: 't-ok', text: '✓ ' + t.c }), ' · ', h('span', { class: 't-bad', text: '✗ ' + t.w })]));
+    counterEl.appendChild(h('div', { class: 'tally' }, [h('span', { class: 't-ok', text: '✓ ' + t.c }), ' · ', h('span', { class: 't-bad', text: '✗ ' + t.w }), attempt.streak >= 2 ? h('span', { class: 'streak', text: '\uD83D\uDD25 ' + attempt.streak }) : null]));
     var answered = Object.keys(attempt.res).length;
     barEl.style.width = (answered / Q.length * 100) + '%';
   } else if(screen === 'results' || screen === 'review'){
@@ -314,9 +341,35 @@ function questionBlock(q, metaText){
   if(q.image){ head.appendChild(h('div', { class: 'qimg' }, [h('img', { src: q.image, alt: 'Image for question' })])); }
   return head;
 }
+/* ---------- student reactions: encouragement, streaks, sound, haptics ---------- */
+var PRAISE = ['Excellent!', 'Spot on!', 'Well done!', 'Great job!', 'Perfect!', 'Brilliant!', 'Nailed it!', 'Exactly right!'];
+var STREAK_MSG = { 3: '3 in a row — you’re on fire! 🔥', 5: '5 in a row — unstoppable! 💪', 7: '7 in a row — remarkable! ⭐', 10: '10 in a row — outstanding! 🏆', 15: '15 in a row — legendary! 👑', 20: '20 in a row — flawless focus! 💎' };
+var SUPPORT = ['Not quite — read the explanation, then move on.', 'Good try! Every mistake is a lesson learned.', 'Almost there — you’ll get the next one.', 'No worries — this is exactly how you learn it.', 'Close! Now you’ll remember it.'];
+var SUPPORT2 = ['Take a breath — you’ve got this.', 'Tough patch. Focus on the explanations, the next one is yours.', 'Slow down, read carefully — you can turn this around.'];
+function pick(a){ return a[rnd(a.length)]; }
+function reactionMsg(ok){
+  var a = attempt, msg;
+  if(ok){ a.streak++; a.wrongRun = 0; if(a.streak > a.best) a.best = a.streak; msg = STREAK_MSG[a.streak] || pick(PRAISE); }
+  else { a.streak = 0; a.wrongRun++; msg = a.wrongRun >= 2 ? pick(SUPPORT2) : pick(SUPPORT); }
+  var answered = Object.keys(a.res).length + 1;
+  if(answered === Math.ceil(Q.length / 2) && Q.length >= 6) msg += ' — halfway there!';
+  else if(answered === Q.length - 1 && Q.length >= 6) msg += ' — one more to go!';
+  return msg;
+}
+function react(ok, anchor, streakNow){
+  var card = document.getElementById('qcard');
+  if(card){ card.classList.remove('pop', 'shake'); void card.offsetWidth; card.classList.add(ok ? 'pop' : 'shake'); }
+  if(!ok && navigator.vibrate){ try{ navigator.vibrate(45); }catch(e){} }
+  if(anchor && anchor.getBoundingClientRect){ var r = anchor.getBoundingClientRect();
+    var el = h('div', { class: 'plus', text: ok ? '+1' : '×', style: 'left:' + (r.right - 44) + 'px;top:' + (r.top + r.height / 2 - 12) + 'px;color:' + (ok ? '#1f7a46' : '#b3261e') });
+    document.body.appendChild(el); setTimeout(function(){ el.remove(); }, 1000); }
+}
+
 function feedbackBox(q, ok, chosen, isSaq){
   var kids = [];
   kids.push(h('div', { class: 'fb-title' }, [h('span', { class: 'fb-ico', text: ok ? '✓' : '✗' }), h('span', { text: ok ? 'Correct Answer!' : 'Incorrect Answer!' })]));
+  var rr = attempt && attempt.res[q.id];
+  if(rr && rr.msg) kids.push(h('div', { class: 'fb-msg', text: rr.msg }));
   if(!isSaq && !ok){
     kids.push(h('p', { class: 'fb-line', dir: 'auto' }, [h('b', { text: 'Correct answer: ' + labelOf(q, q.correct).toUpperCase() + '. ' }), q.correctText]));
   }
@@ -338,8 +391,7 @@ function renderStart(){
     stats.push(h('div', { class: 'stat' }, [h('b', { text: String(nS) }), h('span', { text: 'Written' })]));
   }
   var pts = ['Every question from the question bank is included — none left out.',
-             'A new random order every time you start or retake the exam.',
-             'Answer choices are shuffled too (except where "all/none of the above" style options make that unsafe).',
+             'The questions come in a new random order every time you start or retake the exam.',
              'Each answer is checked instantly, with the correct answer and an explanation when available.'];
   if(nS) pts.push('Written questions are self-marked: reveal the model answer, then rate yourself.');
   var card = h('section', { class: 'hero-card hero' }, [
@@ -358,7 +410,7 @@ function renderStart(){
 }
 
 function startAttempt(){
-  attempt = { order: makeOrder(), opt: makeOptionOrders(), i: 0, res: {} };
+  attempt = { order: makeOrder(), opt: makeOptionOrders(), i: 0, res: {}, streak: 0, best: 0, wrongRun: 0 };
   window.__exam.attempt = attempt;
   renderQuestion();
 }
@@ -398,8 +450,10 @@ function renderQuestion(){
 function answerMCQ(q, letter){
   if(attempt.res[q.id]) return;                          // locked: no changing an answer
   var ok = letter === q.correct;
-  attempt.res[q.id] = { correct: ok, choice: letter, rated: false };
+  var msg = reactionMsg(ok);
+  attempt.res[q.id] = { correct: ok, choice: letter, rated: false, msg: msg };
   paintAnswered(q, attempt.res[q.id]);
+  var be = app.querySelector('.opt[data-letter="' + letter + '"]'); fx(ok, be); react(ok, be, attempt.streak);
   setHeader();
 }
 function paintAnswered(q, r){
@@ -436,7 +490,9 @@ function revealSAQ(q, restore){
 }
 function rateSAQ(q, ok){
   if(attempt.res[q.id]) return;
-  attempt.res[q.id] = { correct: ok, choice: null, rated: true };
+  var msg = reactionMsg(ok);
+  attempt.res[q.id] = { correct: ok, choice: null, rated: true, msg: msg };
+  var anc = document.getElementById('rateRow'); fx(ok, anc); react(ok, anc, attempt.streak);
   var row = document.getElementById('rateRow'); if(row) row.remove();
   document.getElementById('qcard').appendChild(feedbackBox(q, ok, null, true));
   document.getElementById('nextBtn').disabled = false;
@@ -478,7 +534,7 @@ function renderResults(){
     h('h1', { dir: 'auto', text: DATA.title }),
     h('div', { class: 'ring-wrap' }, [ring]),
     h('div', { class: 'tier', id: 'tier', text: tier[0] }),
-    h('p', { class: 'tier-sub', text: tier[1] }),
+    h('p', { class: 'tier-sub', text: tier[1] + (attempt.best >= 3 ? '  \u00B7  Best streak: ' + attempt.best + ' \uD83D\uDD25' : '') }),
     h('div', { class: 'res-grid' }, [
       h('div', { class: 'stat' }, [h('b', { id: 'rTotal', text: String(total) }), h('span', { text: 'Total questions' })]),
       h('div', { class: 'stat ok' }, [h('b', { id: 'rCorrect', text: String(t.c) }), h('span', { text: 'Correct' })]),
@@ -494,6 +550,7 @@ function renderResults(){
   ]);
   app.appendChild(card);
   window.scrollTo(0, 0);
+  if(pct >= 80) fx('win');
 }
 
 function renderReview(mode){
@@ -538,6 +595,53 @@ function renderReview(mode){
   ]));
   window.scrollTo(0, 0);
 }
+
+/* ---------- living background: gold dust that follows the pointer + feedback bursts (light, pauses when hidden) ---------- */
+var fx = (function(){
+  var cv = document.getElementById('bg'), ctx = cv && cv.getContext && cv.getContext('2d');
+  if(!ctx) return function(){};
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2), dust = [], sparks = [], rings = [], mx = .5, my = .35, tx = .5, ty = .35, raf = 0, moodT = 0;
+  function size(){ W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); var n = W < 600 ? 26 : 48; while(dust.length < n) dust.push(mk(true)); dust.length = n; }
+  function mk(any){ return { x: Math.random() * W, y: any ? Math.random() * H : H + 10, r: .6 + Math.random() * 1.6, v: .08 + Math.random() * .22, d: .2 + Math.random() * .8, p: Math.random() * 6.28, a: .25 + Math.random() * .45 }; }
+  function frame(){
+    raf = 0; ctx.clearRect(0, 0, W, H);
+    mx += (tx - mx) * .05; my += (ty - my) * .05;
+    var g = ctx.createRadialGradient(mx * W, my * H, 0, mx * W, my * H, Math.max(W, H) * .55);
+    g.addColorStop(0, 'rgba(201,164,126,.13)'); g.addColorStop(1, 'rgba(201,164,126,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    var i;
+    for(i = 0; i < dust.length; i++){ var d = dust[i]; d.y -= d.v; d.p += .012;
+      if(d.y < -10){ dust[i] = mk(false); continue; }
+      var x = d.x + Math.sin(d.p) * 10 + (mx - .5) * 36 * d.d, y = d.y + (my - .5) * 24 * d.d;
+      ctx.globalAlpha = d.a * (.6 + .4 * Math.sin(d.p * 2)); ctx.fillStyle = '#E3C9A6'; ctx.beginPath(); ctx.arc(x, y, d.r, 0, 6.283); ctx.fill(); }
+    for(i = sparks.length - 1; i >= 0; i--){ var s = sparks[i]; s.x += s.vx; s.y += s.vy; s.vy += s.g; s.life -= 1;
+      if(s.life <= 0){ sparks.splice(i, 1); continue; }
+      ctx.globalAlpha = Math.max(0, s.life / s.max); ctx.fillStyle = s.c; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.283); ctx.fill(); }
+    for(i = rings.length - 1; i >= 0; i--){ var q = rings[i]; q.r += 5; q.a -= .016;
+      if(q.a <= 0){ rings.splice(i, 1); continue; }
+      ctx.globalAlpha = q.a; ctx.strokeStyle = q.c; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, 6.283); ctx.stroke(); }
+    ctx.globalAlpha = 1;
+    if(!document.hidden && !reduce) raf = requestAnimationFrame(frame);
+  }
+  function kick(){ if(!raf && !reduce) raf = requestAnimationFrame(frame); }
+  function mood(cls){ document.body.classList.remove('mood-ok', 'mood-bad'); document.body.classList.add(cls); clearTimeout(moodT); moodT = setTimeout(function(){ document.body.classList.remove(cls); }, 1100); }
+  function burst(x, y, cols, n, spread, up){
+    for(var i = 0; i < n; i++){ var a = Math.random() * 6.283, v = (.8 + Math.random() * spread);
+      sparks.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - up, g: .05, r: 1 + Math.random() * 2, life: 40 + Math.random() * 30, max: 70, c: cols[(Math.random() * cols.length) | 0] }); }
+  }
+  addEventListener('pointermove', function(e){ tx = e.clientX / W; ty = e.clientY / H; }, { passive: true });
+  addEventListener('resize', size); document.addEventListener('visibilitychange', kick);
+  size(); if(reduce){ frame(); }
+  kick();
+  return function(kind, el){
+    if(reduce) return;
+    var r = el && el.getBoundingClientRect ? el.getBoundingClientRect() : null, x = r ? r.left + r.width / 2 : W / 2, y = r ? r.top + r.height / 2 : H / 3;
+    if(kind === 'win'){ for(var k = 0; k < 4; k++) burst(W * (.2 + .2 * k), -10, ['#E3C9A6', '#C9A47E', '#fff3d6'], 14, 1.6, -1.5); mood('mood-ok'); }
+    else if(kind){ burst(x, y, ['#7fd1a1', '#E3C9A6', '#C9A47E'], 26, 3.2, 1.2); rings.push({ x: x, y: y, r: 10, a: .7, c: '#7fd1a1' }); mood('mood-ok'); }
+    else { rings.push({ x: x, y: y, r: 10, a: .65, c: '#f19b94' }); rings.push({ x: x, y: y, r: 2, a: .45, c: '#f19b94' }); mood('mood-bad'); }
+    kick();
+  };
+})();
 
 /* ---------- keyboard: A-J choose an option, Enter / → continues ---------- */
 document.addEventListener('keydown', function(e){
