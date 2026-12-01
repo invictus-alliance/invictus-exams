@@ -150,9 +150,6 @@
 
   <div class="card" style="margin-top:14px;">
     <label style="display:flex;gap:8px;align-items:center;font-weight:700;"><input type="checkbox" id="makeExam" checked style="width:auto;margin:0;"> ولّد كمان امتحان إلكتروني (ملف HTML) لنفس الأسئلة</label>
-    <label for="onlineBase" style="margin-top:10px;display:block;">رابط نسخة الأونلاين للآيفون (اختياري)</label>
-    <input type="text" id="onlineBase" value="https://invictus-alliance.github.io/invictus-exams/" placeholder="https://invictus-alliance.github.io/invictus-exams/">
-    <div class="hint">معاينة الملفات جوه تليجرام على الآيفون مبتشغّلش الامتحان. الحل: ارفع ملف الامتحان على الـ repo وابعت للطلبة رابطه (بيفتح على أي جهاز). الرابط ده بيتكتب جوه الامتحان نفسه كخطة بديلة، ومش بيتحط في الـ PDF. سيبه فاضي لو مش هتستخدم رابط.</div>
     <div class="hint">الامتحان ملف واحد مستقل وصغير بيشتغل على الموبايل والكمبيوتر من غير إنترنت. الأسئلة نفسها من غير أي تعديل، وترتيبها بيتغيّر في كل محاولة. ابعته للطلبة جنب الـ PDF.</div>
   </div>
 
@@ -1178,9 +1175,7 @@ function buildStaticExam(bank, onlineUrl){
   for(let i=qs.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [qs[i],qs[j]]=[qs[j],qs[i]]; }
   if(qs.length>2 && qs.every((q,i)=>q===bank.questions[i])) qs.push(qs.shift());
   const nMcq = qs.filter(q=>q.type==='MCQ').length;
-  let h = '<div class="ns"><div class="ns-note"><b>Simplified mode.</b> Your viewer blocks scripts (e.g. the file preview in Telegram / Files on iPhone), so this is the lightweight version: tap an answer to see instant feedback. For the full experience (new random order on every attempt, progress bar, results screen, retry) open this file in Safari/Chrome'
-    + (onlineUrl ? ' or use the online version: <a href="'+e(onlineUrl)+'">'+e(onlineUrl)+'</a>' : '') + '.'
-    + '<br><span dir="rtl">ده وضع مبسّط لأن المعاينة هنا بتمنع الـ JavaScript. اضغط على الإجابة وهيظهر التصحيح فوراً. للنسخة الكاملة (ترتيب جديد كل محاولة وشاشة النتيجة وإعادة المحاولة) افتح الملف في متصفح.</span></div>';
+  let h = '<div class="ns"><div class="ns-note" style="text-align:center">For the best experience, open this exam on a laptop, computer or any Android device \u2014 Telegram unfortunately has some issues with iPhone.<br><span dir="rtl">\u0644\u0623\u0641\u0636\u0644 \u062a\u062c\u0631\u0628\u0629 \u0627\u0641\u062a\u062d \u0627\u0644\u0627\u0645\u062a\u062d\u0627\u0646 \u0645\u0646 \u0644\u0627\u0628\u062a\u0648\u0628 \u0623\u0648 \u0643\u0645\u0628\u064a\u0648\u062a\u0631 \u0623\u0648 \u0623\u064a \u062c\u0647\u0627\u0632 \u0623\u0646\u062f\u0631\u0648\u064a\u062f\u060c \u0644\u0623\u0646 \u062a\u0644\u064a\u062c\u0631\u0627\u0645 \u0639\u0646\u062f\u0647 \u0645\u0634\u0627\u0643\u0644 \u0645\u0639 \u0645\u0633\u062a\u062e\u062f\u0645\u064a \u0627\u0644\u0622\u064a\u0641\u0648\u0646 \u0644\u0644\u0623\u0633\u0641.</span></div>';
   qs.forEach((q,n)=>{
     h += '<section class="q"><div class="qh"><small>Question '+(n+1)+' of '+qs.length+'</small><p dir="auto">'+e(q.question)+'</p>' + (q.image ? '<img src="'+q.image+'" alt="">' : '') + '</div>';
     if(q.type==='MCQ'){
@@ -1268,9 +1263,7 @@ genBtn.addEventListener('click', ()=>{
       let examHtml = '';
       if(makeExam){
         const bank = buildExamBank(questionsWithImages, meta.titleLines.join(' · ') || 'Question Bank', meta.headerSubtitle);
-        const ob = (document.getElementById('onlineBase').value||'').trim();
         let onlineUrl = '';
-        if(ob){ try{ const u=new URL(/^https?:\/\//i.test(ob)?ob:'https://'+ob); onlineUrl = (u.pathname.endsWith('/')||!/\.html?$/i.test(u.pathname) ? u.href.replace(/\/*$/,'/') + encodeURIComponent(examName) : u.href); }catch(_){ onlineUrl=''; } }
         examHtml = buildExamHtml(bank, examCrestDataUri, onlineUrl);
         const examProblems = verifyExamHtml(examHtml, questionsWithImages);
         if(examProblems.length) throw new Error('فحص اكتمال الامتحان فشل: ' + examProblems.slice(0,4).join(' | '));
@@ -1295,7 +1288,7 @@ genBtn.addEventListener('click', ()=>{
       let msg = `✅ جاهز! ${parsedQuestions.length} سؤال، ${doc.getNumberOfPages()} صفحة.`;
       if(makeExam){
         const noExp = questionsWithImages.filter(q=>q.type==='MCQ' && !q.explanation).length;
-        msg += ` الامتحان: ${questionsWithImages.length}/${parsedQuestions.length} سؤال ✔ (اتفحص تلقائي). ابعت ملف الامتحان للطلبة جنب الـ PDF (ولطلبة الآيفون ارفعه على الـ repo وابعت الرابط).`;
+        msg += ` الامتحان: ${questionsWithImages.length}/${parsedQuestions.length} سؤال ✔ (اتفحص تلقائي). ابعت ملف الامتحان للطلبة جنب الـ PDF.`;
         if(noExp) msg += ` ⚠ ${noExp} سؤال من غير شرح في الإكسل — هيظهر فيهم الإجابة الصح بس (ما اتألفش شرح).`;
       }
       setStatus(msg, 'ok');
