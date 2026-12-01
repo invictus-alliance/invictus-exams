@@ -1170,11 +1170,39 @@ function buildExamBank(questions, title, subtitle){
   }));
   return { title, subtitle, total: qs.length, examId: 'inv-' + Date.now().toString(36), questions: qs };
 }
+
+/* Static, CSS-only copy of the exam inside <noscript>: used when scripts are blocked (iPhone file previews).
+   Questions are pre-shuffled once at generation time; feedback and score work with pure CSS. */
+function buildStaticExam(bank, onlineUrl){
+  const e = escHtml, qs = bank.questions.slice();
+  for(let i=qs.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [qs[i],qs[j]]=[qs[j],qs[i]]; }
+  if(qs.length>2 && qs.every((q,i)=>q===bank.questions[i])) qs.push(qs.shift());
+  const nMcq = qs.filter(q=>q.type==='MCQ').length;
+  let h = '<div class="ns"><div class="ns-note"><b>Simplified mode.</b> Your viewer blocks scripts (e.g. the file preview in Telegram / Files on iPhone), so this is the lightweight version: tap an answer to see instant feedback. For the full experience (new random order on every attempt, progress bar, results screen, retry) open this file in Safari/Chrome'
+    + (onlineUrl ? ' or use the online version: <a href="'+e(onlineUrl)+'">'+e(onlineUrl)+'</a>' : '') + '.'
+    + '<br><span dir="rtl">ده وضع مبسّط لأن المعاينة هنا بتمنع الـ JavaScript. اضغط على الإجابة وهيظهر التصحيح فوراً. للنسخة الكاملة (ترتيب جديد كل محاولة وشاشة النتيجة وإعادة المحاولة) افتح الملف في متصفح.</span></div>';
+  qs.forEach((q,n)=>{
+    h += '<section class="q"><div class="qh"><small>Question '+(n+1)+' of '+qs.length+'</small><p dir="auto">'+e(q.question)+'</p>' + (q.image ? '<img src="'+q.image+'" alt="">' : '') + '</div>';
+    if(q.type==='MCQ'){
+      h += '<div class="g">';
+      q.options.forEach(o=>{ h += '<input type="radio" name="n'+q.id+'" id="n'+q.id+o.letter+'" class="'+(o.letter===q.correct?'c':'w')+'">'; });
+      q.options.forEach(o=>{ h += '<label for="n'+q.id+o.letter+'" class="'+(o.letter===q.correct?'c':'w')+'"><b>'+e(o.letter.toUpperCase())+'</b><span dir="auto">'+e(o.text)+'</span></label>'; });
+      h += '<div class="fb fbok"><strong>✓ Correct Answer!</strong></div>'
+        + '<div class="fb fbno"><strong>✗ Incorrect Answer!</strong>Correct answer: <b>'+e(q.correct.toUpperCase())+'.</b> '+e(q.correctText)+'</div>'
+        + (q.explanation ? '<div class="fb fbx"><i>Explanation</i>'+e(q.explanation)+'</div>' : '') + '</div>';
+    } else {
+      h += '<details><summary>Show model answer</summary><div class="fb fbx" style="display:block"><i>Model answer</i>'+e(q.correctText)+'</div></details>';
+    }
+    h += '</section>';
+  });
+  h += '<section class="score"><h2>Your score</h2><div class="row"><div><span class="okn"></span>Correct</div><div><span class="badn"></span>Incorrect</div></div>'
+    + '<div>out of '+nMcq+' multiple-choice question'+(nMcq===1?'':'s')+(nMcq<qs.length?' (written questions are self-checked)':'')+'</div></section></div>';
+  return h;
+}
 function buildExamHtml(bank, crestUri, onlineUrl){
   const json = JSON.stringify(bank).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029');
   return EXAM_TEMPLATE
-    .replace('__ONLINE_LI__', ()=> onlineUrl ? '<li>Open the online version (works on every device): <a href="'+escHtml(onlineUrl)+'" style="color:#E3C9A6;word-break:break-all">'+escHtml(onlineUrl)+'</a></li>' : '')
-    .replace('__ONLINE_AR__', ()=> onlineUrl ? 'النسخة الأونلاين (بتشتغل على أي جهاز): <a href="'+escHtml(onlineUrl)+'" style="color:#E3C9A6;word-break:break-all">'+escHtml(onlineUrl)+'</a><br>أو ' : '')
+    .replace('__NOSCRIPT__', ()=>buildStaticExam(bank, onlineUrl))
     .replace(/__TITLE__/g, ()=>escHtml(bank.title))
     .replace('__CREST__', ()=>crestUri)
     .replace('__QB_JSON__', ()=>json);

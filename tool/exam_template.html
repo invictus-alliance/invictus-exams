@@ -52,6 +52,37 @@
   .streak{display:inline-block; margin-left:6px; padding:1px 8px; border-radius:20px; background:rgba(201,164,126,.2); color:var(--gold-light); font-weight:700; animation:pop .4s ease;}
   .plus{position:fixed; z-index:30; pointer-events:none; font-weight:800; font-size:20px; animation:floatUp 1s ease forwards;}
   @keyframes floatUp{0%{opacity:0; transform:translateY(0);} 15%{opacity:1;} 100%{opacity:0; transform:translateY(-46px);}}
+
+  /* ---- static (no-JavaScript) exam: shown only when scripts are blocked, e.g. iPhone file previews ---- */
+  .ns{counter-reset:ok bad;}
+  .ns .ns-note{background:#2a0e12; border:1px solid rgba(201,164,126,.5); color:#efe4d6; border-radius:12px; padding:14px 16px; margin-bottom:16px; font-size:14.5px;}
+  .ns .ns-note b{color:var(--gold-light);} .ns .ns-note a{color:var(--gold-light); word-break:break-all;}
+  .ns .q{background:var(--paper); border:1px solid rgba(201,164,126,.55); border-radius:14px; margin-bottom:16px; overflow:hidden; box-shadow:0 10px 26px rgba(0,0,0,.3);}
+  .ns .qh{padding:16px 18px; background:var(--paper-2); border-bottom:1px solid var(--line);}
+  .ns .qh small{display:block; letter-spacing:.14em; text-transform:uppercase; color:var(--gold-dark); font-weight:700; font-size:11px; margin-bottom:6px;}
+  .ns .qh p{margin:0; font-family:var(--serif); font-size:19px; color:var(--ink); white-space:pre-wrap; overflow-wrap:anywhere;}
+  .ns .qh img{display:block; max-width:100%; max-height:340px; margin:12px auto 0; border-radius:8px; border:1px solid var(--line); background:#fff; object-fit:contain;}
+  .ns .g{padding:14px 18px 16px;}
+  .ns .g input{position:absolute; opacity:0; width:1px; height:1px; pointer-events:none;}
+  .ns .g label{display:flex; gap:12px; align-items:flex-start; background:#fff; border:1.5px solid var(--line); border-radius:11px; padding:12px 14px; margin-bottom:9px; font-size:16px; color:var(--ink); cursor:pointer; -webkit-tap-highlight-color:transparent;}
+  .ns .g label b{flex:none; width:28px; height:28px; border-radius:50%; display:grid; place-items:center; background:var(--paper-2); border:1px solid var(--line); color:var(--gold-dark); font-size:13px;}
+  .ns .g label span{flex:1; white-space:pre-wrap; overflow-wrap:anywhere; padding-top:2px;}
+  .ns .g input:checked ~ label{pointer-events:none;}
+  .ns .g input:checked ~ label.c{border-color:var(--ok); background:var(--ok-bg);}
+  .ns .g input:checked ~ label.c b{background:var(--ok); border-color:var(--ok); color:#fff;}
+  .ns .g input.w:nth-of-type(1):checked ~ label:nth-of-type(1), .ns .g input.w:nth-of-type(2):checked ~ label:nth-of-type(2), .ns .g input.w:nth-of-type(3):checked ~ label:nth-of-type(3), .ns .g input.w:nth-of-type(4):checked ~ label:nth-of-type(4), .ns .g input.w:nth-of-type(5):checked ~ label:nth-of-type(5), .ns .g input.w:nth-of-type(6):checked ~ label:nth-of-type(6), .ns .g input.w:nth-of-type(7):checked ~ label:nth-of-type(7), .ns .g input.w:nth-of-type(8):checked ~ label:nth-of-type(8), .ns .g input.w:nth-of-type(9):checked ~ label:nth-of-type(9), .ns .g input.w:nth-of-type(10):checked ~ label:nth-of-type(10){border-color:var(--bad); background:var(--bad-bg);}
+  .ns .g input.w:nth-of-type(1):checked ~ label:nth-of-type(1) b, .ns .g input.w:nth-of-type(2):checked ~ label:nth-of-type(2) b, .ns .g input.w:nth-of-type(3):checked ~ label:nth-of-type(3) b, .ns .g input.w:nth-of-type(4):checked ~ label:nth-of-type(4) b, .ns .g input.w:nth-of-type(5):checked ~ label:nth-of-type(5) b, .ns .g input.w:nth-of-type(6):checked ~ label:nth-of-type(6) b, .ns .g input.w:nth-of-type(7):checked ~ label:nth-of-type(7) b, .ns .g input.w:nth-of-type(8):checked ~ label:nth-of-type(8) b, .ns .g input.w:nth-of-type(9):checked ~ label:nth-of-type(9) b, .ns .g input.w:nth-of-type(10):checked ~ label:nth-of-type(10) b{background:var(--bad); border-color:var(--bad); color:#fff;}
+  .ns .fb{display:none; border-radius:12px; padding:13px 15px; margin-top:6px; border:1.5px solid; font-size:15px; white-space:pre-wrap; overflow-wrap:anywhere;}
+  .ns .fb strong{display:block; font-size:18px; margin-bottom:4px;}
+  .ns .fbok{background:var(--ok-bg); border-color:var(--ok-line); color:#14502f;} .ns .fbno{background:var(--bad-bg); border-color:var(--bad-line); color:#7a1b15;}
+  .ns .fbx{background:#fff; border-color:var(--line); color:#2d2420;} .ns .fbx i{display:block; font-style:normal; font-size:11px; letter-spacing:.14em; text-transform:uppercase; font-weight:800; opacity:.65; margin-bottom:3px;}
+  .ns .g input.c:checked ~ .fbok{display:block;} .ns .g input.w:checked ~ .fbno{display:block;} .ns .g input:checked ~ .fbx{display:block;}
+  .ns .g input.c:checked{counter-increment:ok;} .ns .g input.w:checked{counter-increment:bad;}
+  .ns details{padding:0 18px 16px;} .ns summary{cursor:pointer; font-weight:700; color:var(--gold-dark); padding:6px 0;} .ns details .model{margin-top:8px;}
+  .ns .score{background:linear-gradient(180deg,#2a0e12,#1b080b); border:1px solid rgba(201,164,126,.5); border-radius:14px; color:#efe4d6; text-align:center; padding:22px 16px; margin-bottom:20px;}
+  .ns .score h2{font-family:var(--serif); font-weight:400; margin:0 0 8px; color:#fff; font-size:22px;}
+  .ns .score .okn::after{content:counter(ok); font-size:34px; color:var(--gold-light); font-family:var(--serif);} .ns .score .badn::after{content:counter(bad); font-size:34px; color:#f4a39c; font-family:var(--serif);}
+  .ns .score .row{display:flex; justify-content:center; gap:26px; margin:6px 0; font-size:13px; letter-spacing:.08em; text-transform:uppercase;} .ns .score .row div{display:flex; flex-direction:column; gap:2px;}
   main{position:relative; z-index:1; flex:1; width:100%; max-width:880px; margin:0 auto; padding:22px 18px 28px;}
   .card{
     background:var(--paper); border-radius:14px; border:1px solid rgba(201,164,126,.55);
@@ -207,18 +238,7 @@
 </header>
 
 <main id="app" aria-live="polite">
-  <section class="hero-card hero" id="noJs" style="text-align:center">
-    <div class="eyebrow">Interactive Exam</div>
-    <h1 style="font-size:24px">__TITLE__</h1>
-    <p class="sub" style="margin-top:14px">This exam needs JavaScript. If you can see this message, your viewer is only <b>previewing</b> the file (this happens with the preview inside Telegram / Files on iPhone).</p>
-    <div class="rule"><i></i></div>
-    <ul class="points" style="max-width:480px">
-      __ONLINE_LI__
-      <li>iPhone: tap <b>Share</b> ← open in <b>Documents by Readdle</b> (free app) or any app with a browser, then open the file there.</li>
-      <li>Android / Windows / Mac: open the file with Chrome, Edge, Safari or Firefox.</li>
-    </ul>
-    <p class="sub" dir="rtl" style="margin-top:6px">لو الصفحة فاضية أو الامتحان مش بيشتغل: المعاينة جوه تليجرام/الملفات على الآيفون مبتشغّلش الامتحان.<br>__ONLINE_AR__افتحه من تطبيق <b>Documents by Readdle</b> (مجاني)، أو من الكمبيوتر / الأندرويد على أي متصفح.</p>
-  </section>
+  <noscript>__NOSCRIPT__</noscript>
 </main>
 
 <footer>INVICTUS ALLIANCE · Confidential — For Educational Use Only · <b>www.invictusalliance.com</b></footer>
