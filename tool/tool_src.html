@@ -127,6 +127,16 @@
         <input type="text" id="dateStr" value="">
       </div>
     </div>
+    <label>ثيم المادة (للـ PDF)</label>
+    <select id="themeSel">
+      <option value="auto">تلقائي (حسب اسم المادة)</option>
+      <option value="anatomy">Anatomy</option>
+      <option value="pharmacology">Pharmacology</option>
+      <option value="physiology">Physiology</option>
+      <option value="histology">Histology</option>
+      <option value="pathology">Pathology</option>
+      <option value="none">بدون ثيم (الشكل الافتراضي)</option>
+    </select>
     <label>رقم المحاضرة (اختياري)</label>
     <input type="text" id="lectureNum" placeholder="مثال: 5">
   </div>
@@ -164,8 +174,8 @@
 
 <script>
 /* ============ INVICTUS PDF ENGINE (browser build) ============ */
-const GOLD=[201,164,126], INK=[10,10,10], BODY=[51,51,51], SUBTLE=[136,136,136],
-      FOOTER_GRAY=[153,153,153], CARD_HEAD_BG=[240,235,224], CARD_BORDER=[228,223,214], DOTTED=[204,204,204];
+let GOLD=[201,164,126], CARD_HEAD_BG=[240,235,224], CARD_BORDER=[228,223,214], DOTTED=[204,204,204];
+const INK=[10,10,10], BODY=[51,51,51], SUBTLE=[136,136,136], FOOTER_GRAY=[153,153,153];
 const SAQ_GREEN=[46,125,82], SAQ_LINE=[10,10,10];
 const PAGE_W=210, PAGE_H=297, MARGIN_L=13, MARGIN_R=13;
 const CONTENT_W=PAGE_W-MARGIN_L-MARGIN_R;
@@ -174,11 +184,107 @@ const COL_GAP=3.5, COL_W=(CONTENT_W-COL_GAP)/2;
 const COL_X=[MARGIN_L, MARGIN_L+COL_W+COL_GAP];
 function ptmm(pt){return pt*0.3528;}
 
+/* ============ SUBJECT THEMES (PDF) — one design language, five palettes ============ */
+const mixC=(a,b,t)=>a.map((v,i)=>Math.round(v*t+b[i]*(1-t)));
+const THEMES={
+  anatomy:{key:'anatomy',name:'ANATOMY',dark:[52,34,20],acc:[166,104,48],hi:[232,180,120],head:[248,237,219],border:[232,214,186],dotted:[216,192,152]},
+  pharmacology:{key:'pharmacology',name:'PHARMACOLOGY',dark:[4,38,36],acc:[8,128,100],hi:[70,224,176],head:[224,245,237],border:[190,224,211],dotted:[165,205,190]},
+  physiology:{key:'physiology',name:'PHYSIOLOGY',dark:[58,8,20],acc:[190,30,62],hi:[255,104,128],head:[253,230,234],border:[240,202,210],dotted:[228,172,182]},
+  histology:{key:'histology',name:'HISTOLOGY',dark:[38,12,62],acc:[126,58,160],hi:[214,150,240],head:[243,232,249],border:[222,206,235],dotted:[200,176,216]},
+  pathology:{key:'pathology',name:'PATHOLOGY',dark:[34,30,30],acc:[196,92,26],hi:[255,156,80],head:[251,237,224],border:[238,216,196],dotted:[222,188,158]}
+};
+let THEME=null;
+function applyTheme(t){
+  THEME=t||null;
+  if(t){ GOLD=t.acc; GOLD_DK=mixC(t.acc,[0,0,0],0.82); CARD_HEAD_BG=t.head; CARD_BORDER=t.border; DOTTED=t.dotted; }
+  else { GOLD=[201,164,126]; GOLD_DK=[168,132,92]; CARD_HEAD_BG=[240,235,224]; CARD_BORDER=[228,223,214]; DOTTED=[204,204,204]; }
+}
+function detectTheme(text){
+  const s=String(text||'').toLowerCase();
+  if(/patholog/.test(s)) return THEMES.pathology;
+  if(/pharm/.test(s)) return THEMES.pharmacology;
+  if(/histolog/.test(s)) return THEMES.histology;
+  if(/physiolog/.test(s)) return THEMES.physiology;
+  if(/anatom/.test(s)) return THEMES.anatomy;
+  return null;
+}
+function circ(doc,x,y,r,st){ doc.circle(x,y,r,st||'S'); }
+function hexPath(doc,cx,cy,r,st){
+  const pts=[]; for(let i=0;i<6;i++){ const a=Math.PI/3*i+Math.PI/6; pts.push([cx+r*Math.cos(a),cy+r*Math.sin(a)]); }
+  const d=[]; for(let i=1;i<6;i++) d.push([pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]]);
+  doc.lines(d,pts[0][0],pts[0][1],[1,1],st||'S',true);
+}
+function heartPath(doc,cx,cy,s,st){
+  const P=[[0,0.9],[-0.2,0.6,-1.1,0.2,-1.05,-0.35],[-1.0,-0.9,-0.25,-1.05,0,-0.45],[0.25,-1.05,1.0,-0.9,1.05,-0.35],[1.1,0.2,0.2,0.6,0,0.9]];
+  let cur=[0,0.9]; const segs=[];
+  for(let i=1;i<P.length;i++){ const p=P[i]; segs.push([(p[0]-cur[0])*s,(p[1]-cur[1])*s,(p[2]-cur[0])*s,(p[3]-cur[1])*s,(p[4]-cur[0])*s,(p[5]-cur[1])*s]); cur=[p[4],p[5]]; }
+  doc.lines(segs,cx,cy+0.9*s,[1,1],st||'S',true);
+}
+function drawIcon(doc,key,cx,cy,r,col,lw){
+  doc.setDrawColor(...col); doc.setFillColor(...col); doc.setLineWidth(lw);
+  if(key==='anatomy'){
+    doc.setLineWidth(lw*2.2); doc.line(cx-r*0.7,cy+r*0.7,cx+r*0.7,cy-r*0.7); doc.setLineWidth(lw);
+    [[-0.95,0.5],[-0.5,0.95],[0.95,-0.5],[0.5,-0.95]].forEach(p=>circ(doc,cx+p[0]*r,cy+p[1]*r,r*0.26,'F'));
+  } else if(key==='pharmacology'){
+    const w=r*1.9,h=r*0.95;
+    doc.roundedRect(cx-w/2,cy-h/2,w,h,h/2,h/2,'S'); doc.roundedRect(cx-w/2,cy-h/2,w/2+h/4,h,h/2,h/2,'F');
+  } else if(key==='physiology'){ heartPath(doc,cx,cy,r*0.95,'F');
+  } else if(key==='histology'){
+    circ(doc,cx,cy,r*0.9,'S'); circ(doc,cx-r*0.1,cy+r*0.05,r*0.34,'F');
+    [[0.5,-0.5],[-0.55,-0.45],[0.45,0.5]].forEach(p=>circ(doc,cx+p[0]*r,cy+p[1]*r,r*0.1,'F'));
+  } else {
+    circ(doc,cx-r*0.2,cy-r*0.2,r*0.62,'S'); doc.setLineWidth(lw*2); doc.line(cx+r*0.25,cy+r*0.25,cx+r*0.85,cy+r*0.85); doc.setLineWidth(lw);
+    doc.line(cx-r*0.5,cy-r*0.2,cx+r*0.1,cy-r*0.2); doc.line(cx-r*0.2,cy-r*0.5,cx-r*0.2,cy+r*0.1);
+  }
+}
+/* cover: full-page artwork (JPEG) + dynamic text */
+function drawThemedCover(doc){
+  // supplied cover artwork, placed as-is (full height, black side margins)
+  doc.setFillColor(1,1,1); doc.rect(0,0,PAGE_W,PAGE_H,'F');
+  const w=PAGE_H*(418/627);
+  doc.addImage(THEME_COVERS[THEME.key],'JPEG',(PAGE_W-w)/2,0,w,PAGE_H,'cover-'+THEME.key,'FAST');
+}
+/* inner pages: hexagon bands, accent rule with hexagon, icon badge */
+function drawThemedHF(doc,meta){
+  const T=THEME, k=T.key;
+  const R=3.2, dx=R*Math.sqrt(3), dy=R*1.5; let row=0;
+  for(let cy=2;cy<9;cy+=dy,row++) for(let cx=(row%2?dx/2:0);cx<214;cx+=dx){ const f=((Math.round(cx*3+cy*5))%5===0);
+    doc.setDrawColor(...T.border); doc.setLineWidth(0.2); if(f){ doc.setFillColor(...mixC(T.acc,[255,255,255],0.55)); hexPath(doc,cx,cy,R*0.92,'FD'); } else hexPath(doc,cx,cy,R*0.92); }
+  row=0; for(let cy=PAGE_H-3;cy>PAGE_H-10;cy-=dy,row++) for(let cx=(row%2?dx/2:0);cx<214;cx+=dx){ doc.setDrawColor(...T.border); doc.setLineWidth(0.2); hexPath(doc,cx,cy,R*0.92); }
+  doc.setFont('helvetica','bold'); doc.setFontSize(12); doc.setTextColor(...INK);
+  doc.text('I N V I C T U S   A L L I A N C E',MARGIN_L,11);
+  doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(...SUBTLE);
+  doc.text(meta.headerSubtitle,MARGIN_L,15.5);
+  doc.text(`Question Bank · ${meta.dateStr}`,PAGE_W-MARGIN_R,15.5,{align:'right'});
+  const cx=PAGE_W-MARGIN_R-4.2, cy=8; doc.setFillColor(...T.dark); circ(doc,cx,cy,4,'F'); drawIcon(doc,k,cx,cy,2.4,T.hi,0.3);
+  const rule=(y)=>{ doc.setDrawColor(...T.acc); doc.setLineWidth(0.5); doc.line(MARGIN_L+4,y,PAGE_W-MARGIN_R,y); doc.setFillColor(...T.acc); hexPath(doc,MARGIN_L+1.6,y,1.9,'F'); };
+  rule(CONTENT_TOP); rule(FOOTER_RULE_Y);
+  doc.setFont('helvetica','normal'); doc.setFontSize(7.5); doc.setTextColor(...FOOTER_GRAY);
+  const footerLine = meta.footerSubject ? `INVICTUS ALLIANCE · ${meta.footerSubject} · Confidential — For Educational Use Only` : `INVICTUS ALLIANCE · Confidential — For Educational Use Only`;
+  doc.text(footerLine,MARGIN_L,291);
+}
+/* cards: tinted header, accent stripe on the left, number pill */
+function cardFrame(doc,x,y,w,h,headH,skipBorder,withHead){
+  const T=THEME;
+  doc.setFillColor(255,255,255); doc.rect(x,y,w,h,'F');
+  doc.setDrawColor(...CARD_BORDER); doc.setLineWidth(0.25);
+  if(!skipBorder) doc.rect(x,y,w,h);
+  if(withHead){ doc.setFillColor(...CARD_HEAD_BG); doc.rect(x+1.4,y,w-1.4,headH,'F'); }
+  doc.setFillColor(...T.acc); doc.rect(x,y,1.4,h,'F');
+}
+function qTag(doc,text,x,y){
+  const tw=doc.getTextWidth(text);
+  doc.setFillColor(...THEME.acc); doc.roundedRect(x-0.7,y-3.4,tw+1.3,4.7,2.3,2.3,'F'); doc.setTextColor(255,255,255);
+  doc.text(text,x,y);
+}
+
+const THEME_COVERS = "__THEME_COVERS_JSON__";
 function drawDiamond(doc,cx,cy,r,color){
   doc.setFillColor(...color);
   doc.lines([[r,-r],[r,r],[-r,r],[-r,-r]], cx-r, cy, [1,1], 'F', true);
 }
 function drawHeaderFooter(doc,meta){
+  if(THEME) return drawThemedHF(doc,meta);
   doc.setFont('helvetica','bold'); doc.setFontSize(12); doc.setTextColor(...INK);
   doc.text('I N V I C T U S   A L L I A N C E', MARGIN_L, 11);
   doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(...SUBTLE);
@@ -217,8 +323,9 @@ function drawCover(doc,bannerDataUri,opts){
 }
 function sectionTitle(doc,y,label){
   doc.setFont('helvetica','bold'); doc.setFontSize(10);
-  drawDiamond(doc,MARGIN_L+1,y-1.3,1.1,GOLD);
-  doc.setTextColor(...INK); doc.text(label,MARGIN_L+4.5,y);
+  if(THEME){ drawIcon(doc,THEME.key,MARGIN_L+1.8,y-1.3,1.7,GOLD,0.3); doc.setTextColor(...INK); doc.text(label,MARGIN_L+5.5,y); }
+  else { drawDiamond(doc,MARGIN_L+1,y-1.3,1.1,GOLD);
+  doc.setTextColor(...INK); doc.text(label,MARGIN_L+4.5,y); }
   const ruleY=y+2.2; doc.setDrawColor(...GOLD); doc.setLineWidth(0.35);
   doc.line(MARGIN_L,ruleY,PAGE_W-MARGIN_R,ruleY);
   return ruleY+6.5;
@@ -237,6 +344,7 @@ function measureSAQCard(doc,q,width){
   return {headH, linesAreaH, total:headH+linesAreaH, qLines, padX, padYtop, badgeRowH, gapAfterBadge, innerW, lineH};
 }
 function drawSAQCard(doc,q,x,yTop,rowH,m,width,skipBorder){
+  if(THEME) cardFrame(doc,x,yTop,width,rowH,m.headH,skipBorder,false);
   doc.setFillColor(255,255,255); doc.rect(x,yTop,width,m.headH,'F');
   // SAQ badge + Q number on their own row
   const badgeY = yTop + m.padYtop;
@@ -267,12 +375,12 @@ function drawSAQCard(doc,q,x,yTop,rowH,m,width,skipBorder){
     const ly = areaTop + gap*i;
     doc.line(x+m.padX, ly, x+width-m.padX, ly);
   }
-  if(!skipBorder){
+  if(!skipBorder && !THEME){
     doc.setDrawColor(...CARD_BORDER); doc.setLineWidth(0.25); doc.roundedRect(x,yTop,width,rowH,CARD_R,CARD_R,'S');
   }
 }
-const CARD_R=1.8, GOLD_DK=[168,132,92];
-function measureCard(doc,q,width){
+const CARD_R=1.8; let GOLD_DK=[168,132,92];
+function measureCardV2(doc,q,width){
   const padX=3.4,padYtop=3.2,padYbot=2.8, innerW=width-padX*2;
   doc.setFont('helvetica','bold'); doc.setFontSize(8.5);
   const pillW=Math.max(6.4, doc.getTextWidth(String(q.num))+3.8), numW=pillW+2.6;
@@ -289,7 +397,7 @@ function measureCard(doc,q,width){
   }
   return {headH,optH,total:headH+optH,qLines,numW,pillW,padX,padYtop,innerW,optLetterW,optLineH,optPadY,lineH};
 }
-function drawCard(doc,q,x,yTop,rowH,m,width,skipBorder){
+function drawCardV2(doc,q,x,yTop,rowH,m,width,skipBorder){
   const r=CARD_R;
   // header band: rounded on top, square at the bottom
   doc.setFillColor(...CARD_HEAD_BG);
@@ -324,6 +432,50 @@ function drawCard(doc,q,x,yTop,rowH,m,width,skipBorder){
     doc.setDrawColor(...CARD_BORDER); doc.setLineWidth(0.25); doc.roundedRect(x,yTop,width,rowH,r,r,'S');
   }
 }
+function measureCardT(doc,q,width){
+  const padX=3.2,padYtop=2.6,padYbot=2.6, innerW=width-padX*2;
+  doc.setFont('helvetica','bold'); doc.setFontSize(11.5);
+  const numW=doc.getTextWidth(`Q${q.num} `)+1.8;
+  const qLines=doc.splitTextToSize(q.question, innerW-numW);
+  const lineH=ptmm(11.5)*1.32;
+  const headH=padYtop+padYbot+Math.max(qLines.length*lineH,lineH);
+  doc.setFont('helvetica','normal'); doc.setFontSize(10.5);
+  const optLineH=ptmm(10.5)*1.28, optPadY=2.1; let optH=1.0;
+  const optLetterW=6;
+  for(const opt of q.options){
+    const oLines=doc.splitTextToSize(opt.text, innerW-optLetterW);
+    optH += optPadY*2 + oLines.length*optLineH;
+  }
+  return {headH,optH,total:headH+optH,qLines,numW,padX,padYtop,innerW,optLetterW,optLineH,optPadY,lineH};
+}
+function drawCardT(doc,q,x,yTop,rowH,m,width,skipBorder){
+  cardFrame(doc,x,yTop,width,rowH,m.headH,skipBorder,true);
+  doc.setFont('helvetica','bold'); doc.setFontSize(11.5); doc.setTextColor(...GOLD);
+  const textY=yTop+m.padYtop+m.lineH*0.72;
+  qTag(doc,`Q${q.num}`,x+m.padX,textY);
+  doc.setTextColor(...INK);
+  let qy=textY;
+  m.qLines.forEach((line)=>{ doc.text(line,x+m.padX+m.numW,qy); qy+=m.lineH; });
+  doc.setFont('helvetica','normal'); doc.setFontSize(10.5);
+  let oy=yTop+m.headH+m.optPadY;
+  q.options.forEach((opt,i)=>{
+    const oLines=doc.splitTextToSize(opt.text, m.innerW-m.optLetterW);
+    doc.setFont('helvetica','bold'); doc.setTextColor(...INK);
+    doc.text(`${opt.letter}.`,x+m.padX,oy+m.optLineH*0.72);
+    doc.setFont('helvetica','normal'); doc.setTextColor(...BODY);
+    let ly=oy+m.optLineH*0.72;
+    oLines.forEach((line)=>{ doc.text(line,x+m.padX+m.optLetterW,ly); ly+=m.optLineH; });
+    const blockH=oLines.length*m.optLineH;
+    oy += blockH + m.optPadY*2;
+    if(i<q.options.length-1){
+      doc.setDrawColor(...DOTTED); doc.setLineWidth(0.15); doc.setLineDashPattern([0.6,0.6],0);
+      doc.line(x+m.padX,oy-m.optPadY,x+width-m.padX,oy-m.optPadY);
+      doc.setLineDashPattern([],0);
+    }
+  });
+}
+function measureCard(doc,q,width){ return THEME?measureCardT(doc,q,width):measureCardV2(doc,q,width); }
+function drawCard(doc,q,x,yTop,rowH,m,width,skipBorder){ return THEME?drawCardT(doc,q,x,yTop,rowH,m,width,skipBorder):drawCardV2(doc,q,x,yTop,rowH,m,width,skipBorder); }
 const MAX_CARD_H = FOOTER_RULE_Y - 3 - (CONTENT_TOP+7); // available height on a fully empty page
 
 let DHIKR_IMAGES = []; // filled in below, each: {dataUri, ratio}
@@ -420,7 +572,7 @@ function drawFullWidthCard(doc, meta, q, y, isSAQ){
   // one unified border around the whole card (text + image together)
   drawFn(doc, q, MARGIN_L, y, m.total, m, textW, true);
   doc.setDrawColor(...CARD_BORDER); doc.setLineWidth(0.25);
-  doc.roundedRect(MARGIN_L, y, CONTENT_W, m.total, CARD_R, CARD_R, 'S');
+  if(THEME) doc.rect(MARGIN_L, y, CONTENT_W, m.total); else doc.roundedRect(MARGIN_L, y, CONTENT_W, m.total, CARD_R, CARD_R, 'S');
 
   if(hasImg){
     const boxX = MARGIN_L+textW+gap;
@@ -548,10 +700,12 @@ function drawClosingPage(doc, meta, exam, crestUri, crestRatio){
 
 function generateQuestionBank(questions, meta, bannerDataUri, opts){
   questions = questions.map(sanitizeQuestionForPdf);
+  applyTheme(meta.theme||null);
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({unit:'mm',format:'a4'});
-  drawHeaderFooter(doc, meta);
-  drawCover(doc, bannerDataUri, {titleLines:meta.titleLines, tags:meta.tags, dateStr:meta.dateStr, nQuestions:questions.length, hasClosing:!!(opts&&opts.exam)});
+  if(!THEME) drawHeaderFooter(doc, meta);
+  if(THEME) drawThemedCover(doc);
+  else drawCover(doc, bannerDataUri, {titleLines:meta.titleLines, tags:meta.tags, dateStr:meta.dateStr, nQuestions:questions.length, hasClosing:!!(opts&&opts.exam)});
 
   const mcqList = questions.filter(q=>q.type!=='SAQ');
   const saqList = questions.filter(q=>q.type==='SAQ');
@@ -637,6 +791,7 @@ function generateQuestionBank(questions, meta, bannerDataUri, opts){
     doc.setPage(pg);
     doc.setFontSize(7.5);
     if(pg===1){
+      if(THEME) continue;
       doc.setFont('helvetica','normal'); doc.setTextColor(...FOOTER_GRAY);
       doc.text('www.invictusalliance.com', PAGE_W-MARGIN_R, 291, {align:'right'});
     } else {
@@ -661,6 +816,7 @@ const CREST_RATIO = __CREST_W__ / __CREST_H__; // width / height
 
 const letters=['a','b','c','d','e'];
 let parsedQuestions = null;
+let lastFileName = '';
 const imagesMap = new Map(); // qNum(string) -> {dataUri, format, ratio, fileName}
 
 const fileInput=document.getElementById('fileInput');
@@ -874,6 +1030,7 @@ function handleFile(e){
         return;
       }
       parsedQuestions = allQuestions;
+      lastFileName = file.name;
       dropLabel.textContent = `✅ ${file.name} — ${parsedQuestions.length} سؤال`;
       dropZone.classList.add('has-file');
       applyDetectedSubject(detectedSubject || guessSubjectFromFilename(file.name));
@@ -1282,7 +1439,13 @@ genBtn.addEventListener('click', ()=>{
       const baseHeader = document.getElementById('headerSubtitle').value;
       const baseFooter = document.getElementById('footerSubject').value;
       const baseTags = document.getElementById('tags').value;
+      const themeChoice = document.getElementById('themeSel').value;
+      const theme = themeChoice==='none' ? null
+        : (themeChoice==='auto'
+            ? detectTheme([document.getElementById('titleLine1').value, baseFooter, baseHeader, lastFileName].join(' '))
+            : THEMES[themeChoice]);
       const meta = {
+        theme,
         headerSubtitle: joinParts(baseHeader, lecture && `Lecture ${lecture}`),
         dateStr: document.getElementById('dateStr').value || '',
         footerSubject: joinParts(baseFooter, lecture && `Lec ${lecture}`),
