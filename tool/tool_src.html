@@ -192,7 +192,6 @@ function drawHeaderFooter(doc,meta){
     ? `INVICTUS ALLIANCE · ${meta.footerSubject} · Confidential — For Educational Use Only`
     : `INVICTUS ALLIANCE · Confidential — For Educational Use Only`;
   doc.text(footerLine, MARGIN_L, 291);
-  doc.text('www.invictusalliance.com', PAGE_W-MARGIN_R, 291, {align:'right'});
 }
 function drawCover(doc,bannerDataUri,opts){
   const imgW=CONTENT_W, imgH=imgW*(640/1280);
@@ -238,9 +237,6 @@ function measureSAQCard(doc,q,width){
   return {headH, linesAreaH, total:headH+linesAreaH, qLines, padX, padYtop, badgeRowH, gapAfterBadge, innerW, lineH};
 }
 function drawSAQCard(doc,q,x,yTop,rowH,m,width,skipBorder){
-  if(!skipBorder){
-    doc.setDrawColor(...CARD_BORDER); doc.setLineWidth(0.25); doc.rect(x,yTop,width,rowH);
-  }
   doc.setFillColor(255,255,255); doc.rect(x,yTop,width,m.headH,'F');
   // SAQ badge + Q number on their own row
   const badgeY = yTop + m.padYtop;
@@ -271,51 +267,62 @@ function drawSAQCard(doc,q,x,yTop,rowH,m,width,skipBorder){
     const ly = areaTop + gap*i;
     doc.line(x+m.padX, ly, x+width-m.padX, ly);
   }
+  if(!skipBorder){
+    doc.setDrawColor(...CARD_BORDER); doc.setLineWidth(0.25); doc.roundedRect(x,yTop,width,rowH,CARD_R,CARD_R,'S');
+  }
 }
+const CARD_R=1.8, GOLD_DK=[168,132,92];
 function measureCard(doc,q,width){
-  const padX=3.2,padYtop=2.6,padYbot=2.6, innerW=width-padX*2;
-  doc.setFont('helvetica','bold'); doc.setFontSize(11.5);
-  const numW=doc.getTextWidth(`Q${q.num} `);
+  const padX=3.4,padYtop=3.2,padYbot=2.8, innerW=width-padX*2;
+  doc.setFont('helvetica','bold'); doc.setFontSize(8.5);
+  const pillW=Math.max(6.4, doc.getTextWidth(String(q.num))+3.8), numW=pillW+2.6;
+  doc.setFontSize(11.5);
   const qLines=doc.splitTextToSize(q.question, innerW-numW);
   const lineH=ptmm(11.5)*1.32;
-  const headH=padYtop+padYbot+Math.max(qLines.length*lineH,lineH);
+  const headH=Math.max(padYtop+padYbot+Math.max(qLines.length*lineH,lineH), 11.6);
   doc.setFont('helvetica','normal'); doc.setFontSize(10.5);
-  const optLineH=ptmm(10.5)*1.28, optPadY=2.1; let optH=1.0;
-  const optLetterW=6;
+  const optLineH=ptmm(10.5)*1.28, optPadY=2.4; let optH=1.2;
+  const optLetterW=8.2;
   for(const opt of q.options){
     const oLines=doc.splitTextToSize(opt.text, innerW-optLetterW);
     optH += optPadY*2 + oLines.length*optLineH;
   }
-  return {headH,optH,total:headH+optH,qLines,numW,padX,padYtop,innerW,optLetterW,optLineH,optPadY,lineH};
+  return {headH,optH,total:headH+optH,qLines,numW,pillW,padX,padYtop,innerW,optLetterW,optLineH,optPadY,lineH};
 }
 function drawCard(doc,q,x,yTop,rowH,m,width,skipBorder){
-  if(!skipBorder){
-    doc.setDrawColor(...CARD_BORDER); doc.setLineWidth(0.25); doc.rect(x,yTop,width,rowH);
-  }
-  doc.setFillColor(...CARD_HEAD_BG); doc.rect(x,yTop,width,m.headH,'F');
-  doc.setFont('helvetica','bold'); doc.setFontSize(11.5); doc.setTextColor(...GOLD);
+  const r=CARD_R;
+  // header band: rounded on top, square at the bottom
+  doc.setFillColor(...CARD_HEAD_BG);
+  doc.roundedRect(x,yTop,width,m.headH,r,r,'F');
+  doc.rect(x,yTop+m.headH-r-0.01,width,r+0.01,'F');
   const textY=yTop+m.padYtop+m.lineH*0.72;
-  doc.text(`Q${q.num}`,x+m.padX,textY);
-  doc.setTextColor(...INK);
+  // question-number pill
+  const pillH=6.4, pillY=textY-4.65;
+  doc.setFillColor(...GOLD);
+  doc.roundedRect(x+m.padX,pillY,m.pillW,pillH,pillH/2,pillH/2,'F');
+  doc.setFont('helvetica','bold'); doc.setFontSize(8.5); doc.setTextColor(255,255,255);
+  doc.text(String(q.num), x+m.padX+m.pillW/2, pillY+pillH/2+1.05, {align:'center'});
+  // question text
+  doc.setFontSize(11.5); doc.setTextColor(...INK);
   let qy=textY;
   m.qLines.forEach((line)=>{ doc.text(line,x+m.padX+m.numW,qy); qy+=m.lineH; });
-  doc.setFont('helvetica','normal'); doc.setFontSize(10.5);
+  // options with letter circles
   let oy=yTop+m.headH+m.optPadY;
-  q.options.forEach((opt,i)=>{
+  q.options.forEach((opt)=>{
     const oLines=doc.splitTextToSize(opt.text, m.innerW-m.optLetterW);
-    doc.setFont('helvetica','bold'); doc.setTextColor(...INK);
-    doc.text(`${opt.letter}.`,x+m.padX,oy+m.optLineH*0.72);
-    doc.setFont('helvetica','normal'); doc.setTextColor(...BODY);
-    let ly=oy+m.optLineH*0.72;
+    const ty=oy+m.optLineH*0.72;
+    const cx=x+m.padX+2.5, cy=ty-1.3;
+    doc.setDrawColor(...GOLD); doc.setLineWidth(0.3); doc.circle(cx,cy,2.5,'S');
+    doc.setFont('helvetica','bold'); doc.setFontSize(8); doc.setTextColor(...GOLD_DK);
+    doc.text(String(opt.letter).toLowerCase(), cx, cy+1.0, {align:'center'});
+    doc.setFont('helvetica','normal'); doc.setFontSize(10.5); doc.setTextColor(...BODY);
+    let ly=ty;
     oLines.forEach((line)=>{ doc.text(line,x+m.padX+m.optLetterW,ly); ly+=m.optLineH; });
-    const blockH=oLines.length*m.optLineH;
-    oy += blockH + m.optPadY*2;
-    if(i<q.options.length-1){
-      doc.setDrawColor(...DOTTED); doc.setLineWidth(0.15); doc.setLineDashPattern([0.6,0.6],0);
-      doc.line(x+m.padX,oy-m.optPadY,x+width-m.padX,oy-m.optPadY);
-      doc.setLineDashPattern([],0);
-    }
+    oy += oLines.length*m.optLineH + m.optPadY*2;
   });
+  if(!skipBorder){
+    doc.setDrawColor(...CARD_BORDER); doc.setLineWidth(0.25); doc.roundedRect(x,yTop,width,rowH,r,r,'S');
+  }
 }
 const MAX_CARD_H = FOOTER_RULE_Y - 3 - (CONTENT_TOP+7); // available height on a fully empty page
 
@@ -356,16 +363,32 @@ function coverCropDataUrl(imgEl, targetRatio){
   return canvas.toDataURL('image/jpeg', 0.92);
 }
 
+function containTintedDataUrl(imgEl, targetRatio, rgb){
+  const cw = imgEl.naturalWidth, ch = Math.max(1, Math.round(cw / targetRatio));
+  const canvas = document.createElement('canvas');
+  canvas.width = cw; canvas.height = ch;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
+  ctx.fillRect(0, 0, cw, ch);
+  const k = Math.min(cw / imgEl.naturalWidth, ch / imgEl.naturalHeight);
+  const dw = imgEl.naturalWidth * k, dh = imgEl.naturalHeight * k;
+  ctx.globalCompositeOperation = 'darken'; // light image background melts into the ivory fill
+  ctx.drawImage(imgEl, (cw - dw) / 2, (ch - dh) / 2, dw, dh);
+  return canvas.toDataURL('image/jpeg', 0.92);
+}
+
 function drawDhikrFiller(doc, x, y, w, h){
   if(!DHIKR_IMAGES.length) return;
   const entry = DHIKR_IMAGES[pickDhikrIndex()];
-  doc.setDrawColor(...CARD_BORDER); doc.setLineWidth(0.25);
-  doc.rect(x, y, w, h);
-  if(!entry.img.complete || !entry.img.naturalWidth){
-    return;
+  // ivory panel with a double gold frame
+  doc.setFillColor(...CARD_HEAD_BG); doc.rect(x, y, w, h, 'F');
+  doc.setDrawColor(...GOLD); doc.setLineWidth(0.5); doc.rect(x, y, w, h);
+  doc.setLineWidth(0.2); doc.rect(x+1.4, y+1.4, w-2.8, h-2.8);
+  const bx = x+4, by = y+4, bw = w-8, bh = h-12;
+  if(entry.img.complete && entry.img.naturalWidth && bw > 5 && bh > 5){
+    doc.addImage(containTintedDataUrl(entry.img, bw/bh, CARD_HEAD_BG), 'JPEG', bx, by, bw, bh);
   }
-  const dataUrl = coverCropDataUrl(entry.img, w / h);
-  doc.addImage(dataUrl, 'JPEG', x, y, w, h);
+  drawDiamond(doc, x+w/2, y+h-4.2, 1.2, GOLD);
 }
 
 function drawFullWidthCard(doc, meta, q, y, isSAQ){
@@ -395,10 +418,9 @@ function drawFullWidthCard(doc, meta, q, y, isSAQ){
   }
 
   // one unified border around the whole card (text + image together)
-  doc.setDrawColor(...CARD_BORDER); doc.setLineWidth(0.25);
-  doc.rect(MARGIN_L, y, CONTENT_W, m.total);
-
   drawFn(doc, q, MARGIN_L, y, m.total, m, textW, true);
+  doc.setDrawColor(...CARD_BORDER); doc.setLineWidth(0.25);
+  doc.roundedRect(MARGIN_L, y, CONTENT_W, m.total, CARD_R, CARD_R, 'S');
 
   if(hasImg){
     const boxX = MARGIN_L+textW+gap;
@@ -608,6 +630,23 @@ function generateQuestionBank(questions, meta, bannerDataUri, opts){
   if(opts && opts.exam){
     doc.addPage(); drawHeaderFooter(doc, meta);
     drawClosingPage(doc, meta, { ...opts.exam, nQuestions: questions.length }, opts.crestDataUri, opts.crestRatio);
+  }
+  // footer right side: website + "Page X / N" (cover shows the website only)
+  const totalPages = doc.getNumberOfPages();
+  for(let pg=1; pg<=totalPages; pg++){
+    doc.setPage(pg);
+    doc.setFontSize(7.5);
+    if(pg===1){
+      doc.setFont('helvetica','normal'); doc.setTextColor(...FOOTER_GRAY);
+      doc.text('www.invictusalliance.com', PAGE_W-MARGIN_R, 291, {align:'right'});
+    } else {
+      const label = `Page ${pg} / ${totalPages}`;
+      doc.setFont('helvetica','bold');
+      const lw = doc.getTextWidth(label);
+      doc.setTextColor(...GOLD_DK); doc.text(label, PAGE_W-MARGIN_R, 291, {align:'right'});
+      doc.setFont('helvetica','normal'); doc.setTextColor(...FOOTER_GRAY);
+      doc.text('www.invictusalliance.com  \u00B7', PAGE_W-MARGIN_R-lw-2, 291, {align:'right'});
+    }
   }
   return doc;
 }
