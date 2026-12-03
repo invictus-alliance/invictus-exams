@@ -247,9 +247,9 @@ function drawThemedCover(doc){
 /* inner pages: hexagon bands, accent rule with hexagon, icon badge */
 function drawThemedHF(doc,meta){
   const T=THEME, k=T.key;
-  const R=3.2, dx=R*Math.sqrt(3), dy=R*1.5; let row=0;
-  for(let cy=2;cy<9;cy+=dy,row++) for(let cx=(row%2?dx/2:0);cx<214;cx+=dx){ const f=((Math.round(cx*3+cy*5))%5===0);
-    doc.setDrawColor(...T.border); doc.setLineWidth(0.2); if(f){ doc.setFillColor(...mixC(T.acc,[255,255,255],0.55)); hexPath(doc,cx,cy,R*0.92,'FD'); } else hexPath(doc,cx,cy,R*0.92); }
+  const R=2.9, dx=R*Math.sqrt(3), dy=R*1.5; let row=0;
+  for(let cy=1.6;cy<7;cy+=dy,row++){ let col=0; for(let cx=(row%2?dx/2:0);cx<214;cx+=dx,col++){ const f=((col*3+row*5)%11===0);
+    doc.setDrawColor(...T.border); doc.setLineWidth(0.2); if(f){ doc.setFillColor(...mixC(T.acc,[255,255,255],0.55)); hexPath(doc,cx,cy,R*0.92,'FD'); } else hexPath(doc,cx,cy,R*0.92); } }
   row=0; for(let cy=PAGE_H-3;cy>PAGE_H-10;cy-=dy,row++) for(let cx=(row%2?dx/2:0);cx<214;cx+=dx){ doc.setDrawColor(...T.border); doc.setLineWidth(0.2); hexPath(doc,cx,cy,R*0.92); }
   doc.setFont('helvetica','bold'); doc.setFontSize(12); doc.setTextColor(...INK);
   doc.text('I N V I C T U S   A L L I A N C E',MARGIN_L,11);
@@ -741,6 +741,24 @@ function generateQuestionBank(questions, meta, bannerDataUri, opts){
   const orderedForKey = [...mcqList, ...saqList];
 
   function drawOneAnsBox(q, x, y, w, h, m){
+    if(THEME){
+      doc.setFillColor(255,255,255); doc.rect(x,y,w,h,'F');
+      doc.setFillColor(...CARD_HEAD_BG); doc.rect(x+1.4,y,numColW+rowPadX-0.5,h,'F');
+      doc.setDrawColor(...CARD_BORDER); doc.setLineWidth(0.25); doc.rect(x,y,w,h);
+      doc.setFillColor(...THEME.acc); doc.rect(x,y,1.4,h,'F');
+      doc.setFont('helvetica','bold'); doc.setFontSize(9.5);
+      qTag(doc,`Q${q.num}`, x+rowPadX+0.6, y+h/2+1.2);
+      doc.setFontSize(10.5); doc.setFont('helvetica','normal'); doc.setTextColor(...BODY);
+      let ly = y+h/2-((m.lines.length-1)*m.lineH)/2+1.2;
+      m.lines.forEach((line,li)=>{
+        const tx=x+rowPadX+numColW+1.5;
+        if(li===0 && q.type!=='SAQ' && /^[a-z]\. /i.test(line)){
+          doc.setFont('helvetica','bold'); doc.setTextColor(...GOLD_DK); const pre=line.slice(0,3); doc.text(pre,tx,ly);
+          const pw=doc.getTextWidth(pre); doc.setFont('helvetica','normal'); doc.setTextColor(...BODY); doc.text(line.slice(3),tx+pw,ly);
+        } else doc.text(line,tx,ly);
+        ly+=m.lineH; });
+      return;
+    }
     doc.setDrawColor(...CARD_BORDER); doc.setLineWidth(0.2); doc.rect(x,y,w,h);
     doc.setFillColor(...GOLD); doc.rect(x,y,0.7,h,'F');
     doc.setFont('helvetica','bold'); doc.setTextColor(...INK);
