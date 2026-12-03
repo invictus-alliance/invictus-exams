@@ -702,7 +702,7 @@ function generateQuestionBank(questions, meta, bannerDataUri, opts){
   questions = questions.map(sanitizeQuestionForPdf);
   applyTheme(meta.theme||null);
   const { jsPDF } = window.jspdf;
-  const doc = new jsPDF({unit:'mm',format:'a4'});
+  const doc = new jsPDF({unit:'mm',format:'a4',compress:true});
   if(!THEME) drawHeaderFooter(doc, meta);
   if(THEME) drawThemedCover(doc);
   else drawCover(doc, bannerDataUri, {titleLines:meta.titleLines, tags:meta.tags, dateStr:meta.dateStr, nQuestions:questions.length, hasClosing:!!(opts&&opts.exam)});
